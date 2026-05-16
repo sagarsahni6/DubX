@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DubX - AI Video Player</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/player.css">
+  <link rel="stylesheet" href="styles/dubber.css">
+</head>
+<body>
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-logo">
+      <svg viewBox="0 0 24 24" width="20" height="20">
+        <polygon points="5,3 19,12 5,21" fill="#76B900" stroke="none"/>
+        <rect x="1" y="8" width="3" height="8" rx="1" fill="#76B900" opacity="0.5"/>
+      </svg>
+      <span><span class="accent">Dub</span>X</span>
+    </div>
+    <span class="titlebar-filename" id="titlebar-filename">No file loaded</span>
+    <div class="titlebar-controls">
+      <button class="theme-toggle" id="btn-theme-toggle" title="Toggle Light/Dark Mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button class="titlebar-btn" id="btn-minimize" title="Minimize">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="titlebar-btn" id="btn-maximize" title="Maximize">
+        <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+      </button>
+      <button class="titlebar-btn close" id="btn-close" title="Close">
+        <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active" data-tab="recent">Recent</button>
+        <button class="sidebar-tab" data-tab="playlist">Playlist</button>
+        <button class="sidebar-tab" data-tab="settings">Settings</button>
+      </div>
+      <div class="sidebar-content">
+        <div class="sidebar-panel active" id="panel-recent">
+          <ul class="file-list" id="recent-list"></ul>
+          <div class="empty-state" id="recent-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <p>No recent files.<br>Open or drag a video to start.</p>
+          </div>
+        </div>
+
+        <div class="sidebar-panel" id="panel-playlist">
+          <div class="playlist-controls">
+            <button class="playlist-btn" id="playlist-add-btn">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Files
+            </button>
+            <button class="playlist-btn" id="playlist-clear-btn">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              Clear
+            </button>
+            <button class="playlist-btn" id="playlist-folder-btn" title="Add all videos from a folder">Folder</button>
+            <button class="playlist-btn" id="playlist-dub-all-btn" title="Queue full dub for playlist">Dub All</button>
+          </div>
+          <ul class="file-list" id="playlist-list"></ul>
+          <div class="empty-state" id="playlist-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+            </svg>
+            <p>Playlist is empty.<br>Add videos to create a queue.</p>
+          </div>
+        </div>
+
+        <div class="sidebar-panel" id="panel-settings">
+          <div id="settings-container"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="api-banner hidden" id="api-banner">
+        Set your NVIDIA API key in <a id="api-banner-link">Settings</a> to enable dubbing.
+      </div>
+
+      <div class="video-container" id="video-container">
+        <video id="video-element" preload="auto"></video>
+        <div class="drop-zone" id="drop-zone">
+          <div class="drop-zone-inner">
+            <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polygon points="5,3 19,12 5,21"/>
+              <line x1="12" y1="1" x2="12" y2="8"/>
+              <polyline points="8 4 12 1 16 4"/>
+            </svg>
+            <h3>Drop a video to start</h3>
+            <p>or click to browse files</p>
+            <button class="btn btn-primary" id="browse-btn">Browse Files</button>
+          </div>
+        </div>
+        <div class="subtitle-overlay hidden" id="subtitle-overlay">
+          <span class="subtitle-text" id="subtitle-text"></span>
+        </div>
+      </div>
+
+      <div class="player-controls" id="player-controls">
+        <div class="seek-bar-container" id="seek-bar-container">
+          <div class="seek-bar" id="seek-bar">
+            <div class="seek-bar-buffered" id="seek-buffered"></div>
+            <div class="seek-bar-progress" id="seek-progress" style="width: 0%"></div>
+            <div class="seek-bar-thumb" id="seek-thumb" style="left: 0%"></div>
+          </div>
+        </div>
+        <div class="controls-row">
+          <div class="controls-left">
+            <button class="ctrl-btn" id="btn-prev" title="Previous">
+              <svg viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4"/><line x1="5" y1="4" x2="5" y2="20"/></svg>
+            </button>
+            <button class="ctrl-btn play-btn" id="btn-play" title="Play">
+              <svg viewBox="0 0 24 24" id="play-icon"><polygon points="6,3 20,12 6,21" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btn-next" title="Next">
+              <svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20"/><line x1="19" y1="4" x2="19" y2="20"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btn-stop" title="Stop">
+              <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/></svg>
+            </button>
+          </div>
+
+          <div class="controls-center">
+            <div class="volume-group">
+              <button class="ctrl-btn" id="btn-volume" title="Mute">
+                <svg viewBox="0 0 24 24" id="volume-icon">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19" fill="currentColor" stroke="none"/>
+                  <path d="M15.54 8.46a5 5 0 010 7.07" fill="none" stroke="currentColor" stroke-width="2"/>
+                  <path d="M19.07 4.93a10 10 0 010 14.14" fill="none" stroke="currentColor" stroke-width="2"/>
+                </svg>
+              </button>
+              <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.01" value="1">
+            </div>
+            <span class="time-display" id="time-display">
+              <span class="current">00:00</span> / <span id="duration-display">00:00</span>
+            </span>
+          </div>
+
+          <div class="controls-right">
+            <button class="audio-track-btn" id="btn-audio-track" title="Audio Track">Original</button>
+            <select class="speed-select" id="speed-select" title="Playback Speed">
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+            <button class="ctrl-btn" id="btn-load-srt" title="Load SRT file">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btn-subtitles" title="Subtitles">
+              <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="12" x2="14" y2="12"/><line x1="6" y1="16" x2="18" y2="16"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btn-pip" title="Picture-in-Picture">
+              <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="11" y="9" width="9" height="7" rx="1"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btn-fullscreen" title="Fullscreen">
+              <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dub-panel" id="dub-panel" style="height: 340px;">
+        <button class="dub-panel-toggle" id="dub-panel-toggle">
+          <span class="panel-title"><span class="dot"></span> AI Dubbing</span>
+          <svg viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg>
+        </button>
+        <div class="dub-panel-content" id="dub-panel-content">
+          <div class="dub-studio-intro">
+            <div>
+              <strong>Studio workflow</strong>
+              <span>Preview a 20 second slice, then reuse that analysis for full dubbing, export, and subtitles.</span>
+            </div>
+            <span class="cache-badge" id="artifact-status-badge">Waiting for a video</span>
+          </div>
+
+          <div class="dub-studio-grid">
+            <div class="lang-group">
+              <label class="lang-label">
+                Source Language
+                <span class="auto-detect-badge" id="auto-detect-badge">Auto</span>
+              </label>
+              <select class="lang-select" id="source-lang">
+                <option value="auto">Auto-detect</option>
+              </select>
+            </div>
+
+            <div class="lang-group">
+              <label class="lang-label">Target Language</label>
+              <select class="lang-select" id="target-lang"></select>
+            </div>
+
+            <div class="lang-group">
+              <label class="lang-label">Speaker Mode</label>
+              <select class="lang-select" id="speaker-mode">
+                <option value="auto">Auto speaker mapping</option>
+                <option value="single">Single narrator</option>
+              </select>
+            </div>
+
+            <div class="lang-group">
+              <label class="lang-label">Voice</label>
+              <select class="lang-select" id="voice-profile"></select>
+            </div>
+
+            <div class="lang-group">
+              <label class="lang-label">Pacing</label>
+              <select class="lang-select" id="pacing-profile">
+                <option value="tight">Tight</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="expressive">Expressive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="workflow-strip" id="workflow-toggle">
+            <button class="mode-btn" data-workflow="preview">Preview</button>
+            <button class="mode-btn active" data-workflow="full">Full Dub</button>
+            <button class="mode-btn" data-workflow="export">Export</button>
+            <button class="mode-btn" data-workflow="subtitles">Subtitles</button>
+          </div>
+
+          <div class="dub-action-row">
+            <button class="dub-secondary-btn" id="preview-btn" disabled>Preview 20s From Playhead</button>
+            <button class="dub-btn" id="dub-btn" disabled>RUN FULL DUB</button>
+          </div>
+
+          <div class="dub-progress hidden" id="dub-progress">
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+            </div>
+            <div class="progress-stages">
+              <span class="progress-stage" data-stage="extract">Analyze</span>
+              <span class="progress-stage" data-stage="transcribe">Transcribe</span>
+              <span class="progress-stage" data-stage="translate">Translate</span>
+              <span class="progress-stage" data-stage="synthesize">Voices</span>
+              <span class="progress-stage" data-stage="sync">Sync</span>
+              <span class="progress-stage" data-stage="finalize">Finalize</span>
+            </div>
+          </div>
+
+          <div class="dub-status-row hidden" id="dub-status-row">
+            <span class="dub-status-text" id="dub-status-text"></span>
+            <button class="dub-cancel-btn hidden" id="dub-cancel-btn">Cancel</button>
+          </div>
+
+          <div class="cache-hit-banner hidden" id="cache-hit-banner">
+            Reused a cached artifact set for this workflow.
+          </div>
+
+          <div class="dub-warning-list hidden" id="dub-warning-list"></div>
+
+          <div class="dub-studio-columns">
+            <div class="studio-card">
+              <div class="studio-card-head">
+                <span>Speaker Summary</span>
+                <span class="studio-card-hint">Voice assignments</span>
+              </div>
+              <div class="studio-card-body" id="speaker-summary">
+                <p class="studio-placeholder">Run a preview or full dub to inspect speakers and voice assignments.</p>
+              </div>
+            </div>
+
+            <div class="studio-card">
+              <div class="studio-card-head">
+                <span>Recent Jobs</span>
+                <button class="studio-inline-btn" id="refresh-jobs-btn">Refresh</button>
+              </div>
+              <div class="studio-card-body" id="dub-job-history">
+                <p class="studio-placeholder">No dubbing jobs yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="onboarding-overlay">
+    <div class="modal">
+      <div class="onboarding-step" id="onboard-step-1">
+        <div class="modal-header">
+          <svg viewBox="0 0 24 24" width="48" height="48" style="margin-bottom:12px;">
+            <polygon points="5,3 19,12 5,21" fill="#76B900" stroke="none"/>
+            <rect x="1" y="8" width="3" height="8" rx="1" fill="#76B900" opacity="0.5"/>
+          </svg>
+          <h2><span style="color:#76B900">Dub</span>X</h2>
+          <p>Watch any video in any language.<br>Powered by NVIDIA NIM AI.</p>
+        </div>
+        <div class="modal-footer">
+          <div class="steps-indicator">
+            <span class="step-dot active"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+          </div>
+          <button class="btn btn-primary" id="onboard-next-1">Get Started -></button>
+        </div>
+      </div>
+
+      <div class="onboarding-step hidden" id="onboard-step-2">
+        <div class="modal-header">
+          <h2>Enter API Key</h2>
+          <p>Enter your NVIDIA NIM API key to enable AI dubbing.</p>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">NVIDIA NIM API Key</label>
+            <div class="form-row">
+              <input type="password" class="input" id="onboard-api-key" placeholder="nvapi-xxxx...">
+              <button class="btn btn-sm" id="onboard-validate-btn">Validate</button>
+            </div>
+            <p class="mt-2 text-sm" id="onboard-key-status" style="min-height: 20px;"></p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="steps-indicator">
+            <span class="step-dot completed"></span>
+            <span class="step-dot active"></span>
+            <span class="step-dot"></span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" id="onboard-skip-2">Skip for now</button>
+            <button class="btn btn-primary" id="onboard-next-2">Next -></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="onboarding-step hidden" id="onboard-step-3">
+        <div class="modal-header">
+          <h2>Check Dependencies</h2>
+          <p>DubX needs these tools to function properly.</p>
+        </div>
+        <div class="modal-body">
+          <ul class="dep-list" id="dep-list">
+            <li class="dep-item"><span class="dep-icon">...</span><div class="dep-info"><div class="dep-name">FFmpeg</div><div class="dep-status">Checking...</div></div></li>
+            <li class="dep-item"><span class="dep-icon">...</span><div class="dep-info"><div class="dep-name">Python 3.11+</div><div class="dep-status">Checking...</div></div></li>
+            <li class="dep-item"><span class="dep-icon">...</span><div class="dep-info"><div class="dep-name">Python packages</div><div class="dep-status">Checking...</div></div></li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <div class="steps-indicator">
+            <span class="step-dot completed"></span>
+            <span class="step-dot completed"></span>
+            <span class="step-dot active"></span>
+          </div>
+          <button class="btn btn-primary" id="onboard-finish">Start Using DubX -></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="playlist.js"></script>
+  <script src="player.js"></script>
+  <script src="dubber-ui.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

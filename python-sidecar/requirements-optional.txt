@@ -1,0 +1,4 @@
+# Optional: multi-speaker diarization (requires Hugging Face token)
+pyannote.audio>=3.1.0
+torch>=2.0.0
+torchaudio>=2.0.0

@@ -1,0 +1,23 @@
+{
+  "name": "dubx",
+  "version": "1.0.0",
+  "description": "AI-powered video player with NVIDIA NIM dubbing",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "set NODE_ENV=development && electron .",
+    "build": "electron-builder --win --config electron-builder.config.js",
+    "sidecar": "cd python-sidecar && python main.py --port 7432",
+    "test": "cd python-sidecar && python -m pytest tests -q",
+    "icons": "node scripts/build-icons.mjs"
+  },
+  "dependencies": {
+    "electron-store": "^8.1.0",
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3",
+    "sharp": "^0.33.5"
+  }
+}
